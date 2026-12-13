@@ -2069,6 +2069,8 @@ class PlayerRepository @Inject constructor(
             flags          = player.flags,
             pets           = player.pets,
             coins          = player.coins,
+            modUnlimitedCoins = player.modUnlimitedCoins,
+            modInstantActions = player.modInstantActions,
             questProgress  = questProgressDao.getAllProgress(),
             farmingPatches = farmingPatchDao.getAllPatches(),
             sessions       = sessions,
@@ -2114,6 +2116,8 @@ class PlayerRepository @Inject constructor(
                     flags       = export.flags,
                     pets        = export.pets,
                     coins       = export.coins,
+                    modUnlimitedCoins = export.modUnlimitedCoins,
+                    modInstantActions = export.modInstantActions,
                 )
             )
             questProgressDao.deleteAll()
