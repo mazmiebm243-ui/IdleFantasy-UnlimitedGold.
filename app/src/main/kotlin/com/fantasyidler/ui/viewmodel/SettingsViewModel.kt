@@ -65,19 +65,19 @@ class SettingsViewModel @Inject constructor(
     val officialThemes: List<String> = themeRepo.getOfficialThemes()
 
     val modUnlimitedCoins: StateFlow<Boolean> = playerRepo.playerFlow
-        .map { player -> player?.let { runCatching { json.decodeFromString<PlayerFlags>(it.flags).modOptions.unlimitedCoins }.getOrDefault(false) } ?: false }
+        .map { player -> player?.modUnlimitedCoins ?: false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val modInstantActions: StateFlow<Boolean> = playerRepo.playerFlow
-        .map { player -> player?.let { runCatching { json.decodeFromString<PlayerFlags>(it.flags).modOptions.instantActions }.getOrDefault(false) } ?: false }
+        .map { player -> player?.modInstantActions ?: false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setModUnlimitedCoins(enabled: Boolean) {
-        viewModelScope.launch { playerRepo.updateFlagsAtomically { it.copy(modOptions = it.modOptions.copy(unlimitedCoins = enabled)) } }
+        viewModelScope.launch { playerRepo.setModUnlimitedCoins(enabled) }
     }
 
     fun setModInstantActions(enabled: Boolean) {
-        viewModelScope.launch { playerRepo.updateFlagsAtomically { it.copy(modOptions = it.modOptions.copy(instantActions = enabled)) } }
+        viewModelScope.launch { playerRepo.setModInstantActions(enabled) }
     }
 
     val customThemes: StateFlow<List<CustomTheme>> = themeRepo.observeCustomThemes()
