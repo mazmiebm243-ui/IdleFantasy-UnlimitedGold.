@@ -73,11 +73,11 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setModUnlimitedCoins(enabled: Boolean) {
-        viewModelScope.launch { playerRepo.updateFlagsAtomically { it.copy(modUnlimitedCoins = enabled) } }
+        viewModelScope.launch { playerRepo.updateFlagsAtomically { it.copy(modOptions = it.modOptions.copy(unlimitedCoins = enabled)) } }
     }
 
     fun setModInstantActions(enabled: Boolean) {
-        viewModelScope.launch { playerRepo.updateFlagsAtomically { it.copy(modInstantActions = enabled) } }
+        viewModelScope.launch { playerRepo.updateFlagsAtomically { it.copy(modOptions = it.modOptions.copy(instantActions = enabled)) } }
     }
 
     val customThemes: StateFlow<List<CustomTheme>> = themeRepo.observeCustomThemes()
