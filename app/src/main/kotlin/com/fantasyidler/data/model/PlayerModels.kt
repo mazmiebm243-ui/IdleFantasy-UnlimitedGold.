@@ -220,6 +220,10 @@ data class PlayerFlags(
     @SerialName("show_monument_touch_indicator") val showMonumentTouchIndicator: Boolean = true,
     /** Whether to abbreviate large item quantities/numbers (e.g. 2.46M vs 2,461,940). */
     @SerialName("compact_numbers") val compactNumbers: Boolean = false,
+    /** Mod option: purchases succeed without reducing the coin balance. */
+    @SerialName("mod_unlimited_coins") val modUnlimitedCoins: Boolean = false,
+    /** Mod option: player sessions become immediately collectable after simulation. */
+    @SerialName("mod_instant_actions") val modInstantActions: Boolean = false,
     /** Off = tabbed screens ignore swipes and only change tab when one is tapped (issue #2118). */
     @SerialName("swipe_between_tabs") val swipeBetweenTabs: Boolean = true,
     /** Skill screen accents: "skill" (each skill its own colour), "category" (one per section) or "theme" (theme primary) (issue #2219). */
