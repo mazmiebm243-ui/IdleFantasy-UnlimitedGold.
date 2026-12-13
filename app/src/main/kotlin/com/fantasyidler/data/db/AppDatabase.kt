@@ -67,6 +67,13 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE players ADD COLUMN mod_unlimited_coins INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE players ADD COLUMN mod_instant_actions INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [
         Player::class,
@@ -77,7 +84,7 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         ArenaRecord::class,
         CustomTheme::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
