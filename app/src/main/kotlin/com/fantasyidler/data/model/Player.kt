@@ -42,4 +42,11 @@ data class Player(
 
     @ColumnInfo(name = "coins")
     val coins: Long = 0L,
+
+    /** Optional gameplay mods, kept outside PlayerFlags to avoid an oversized JVM constructor. */
+    @ColumnInfo(name = "mod_unlimited_coins")
+    val modUnlimitedCoins: Boolean = false,
+
+    @ColumnInfo(name = "mod_instant_actions")
+    val modInstantActions: Boolean = false,
 )
