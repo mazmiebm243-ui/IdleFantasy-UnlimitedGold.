@@ -105,8 +105,7 @@ class SessionRepository @Inject constructor(
         consumedMaterials: String? = null,
     ): SkillSession {
         val now = System.currentTimeMillis()
-        val instantActions = if (playerMutexHeld) playerRepo.getFlagsUnlocked().modOptions.instantActions
-                             else playerRepo.getFlags().modOptions.instantActions
+        val instantActions = playerRepo.getOrCreatePlayer().modInstantActions
         val effectiveDurationMs = if (instantActions) 0L else durationMs
         val startedAt = now - backdateMs
         val session = SkillSession(
@@ -158,8 +157,7 @@ class SessionRepository @Inject constructor(
         startedAt: Long? = null,
     ): SkillSession {
         val now = System.currentTimeMillis()
-        val instantActions = if (playerMutexHeld) playerRepo.getFlagsUnlocked().modOptions.instantActions
-                             else playerRepo.getFlags().modOptions.instantActions
+        val instantActions = playerRepo.getOrCreatePlayer().modInstantActions
         val effectiveDurationMs = if (instantActions) 0L else durationMs
         val start = startedAt ?: now
         val session = SkillSession(
