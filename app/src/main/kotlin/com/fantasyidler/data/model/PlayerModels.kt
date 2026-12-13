@@ -32,12 +32,6 @@ fun PlayerFlags.sellProtectedLoadouts(): Map<String, Map<String, String?>> =
     else armorLoadouts + gearPresets.mapIndexed { i, preset -> "preset_$i" to preset.equipped }
 
 @Serializable
-data class PlayerModOptions(
-    @SerialName("unlimited_coins") val unlimitedCoins: Boolean = false,
-    @SerialName("instant_actions") val instantActions: Boolean = false,
-)
-
-@Serializable
 data class PlayerFlags(
     @SerialName("current_hp") val currentHp: Int = 10,
     @SerialName("equipped_food") val equippedFood: Map<String, Int> = emptyMap(),
@@ -226,8 +220,6 @@ data class PlayerFlags(
     @SerialName("show_monument_touch_indicator") val showMonumentTouchIndicator: Boolean = true,
     /** Whether to abbreviate large item quantities/numbers (e.g. 2.46M vs 2,461,940). */
     @SerialName("compact_numbers") val compactNumbers: Boolean = false,
-    /** Optional gameplay modifications, grouped to keep the PlayerFlags JVM constructor compact. */
-    @SerialName("mod_options") val modOptions: PlayerModOptions = PlayerModOptions(),
     /** Off = tabbed screens ignore swipes and only change tab when one is tapped (issue #2118). */
     @SerialName("swipe_between_tabs") val swipeBetweenTabs: Boolean = true,
     /** Skill screen accents: "skill" (each skill its own colour), "category" (one per section) or "theme" (theme primary) (issue #2219). */
