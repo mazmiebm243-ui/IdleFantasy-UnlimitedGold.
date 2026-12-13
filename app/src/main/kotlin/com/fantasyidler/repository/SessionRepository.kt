@@ -105,15 +105,18 @@ class SessionRepository @Inject constructor(
         consumedMaterials: String? = null,
     ): SkillSession {
         val now = System.currentTimeMillis()
+        val instantActions = if (playerMutexHeld) playerRepo.getFlagsUnlocked().modInstantActions
+                             else playerRepo.getFlags().modInstantActions
+        val effectiveDurationMs = if (instantActions) 0L else durationMs
         val startedAt = now - backdateMs
         val session = SkillSession(
             sessionId    = UUID.randomUUID().toString(),
             skillName    = skillName,
             startedAt    = startedAt,
-            endsAt       = startedAt + durationMs,
+            endsAt       = startedAt + effectiveDurationMs,
             frames       = if (skillName == "combat" || skillName == "boss") stampGearAtStart(frames, weaponSlot) else frames,
             activityKey  = activityKey,
-            completed    = insertAsCompleted,
+            completed    = insertAsCompleted || instantActions,
             catalystKey  = catalystKey,
             catalystQty  = catalystQty,
             levelAtStart = levelAtStart,
@@ -131,7 +134,7 @@ class SessionRepository @Inject constructor(
             if (playerMutexHeld) storyRepo.onSessionStartedUnlocked(skillName, activityKey)
             else storyRepo.onSessionStarted(skillName, activityKey)
         }
-        if (!insertAsCompleted) {
+        if (!insertAsCompleted && !instantActions) {
             val alarmAt = if (alarmOffsetMs != null) startedAt + alarmOffsetMs else session.endsAt
             scheduleAlarm(session.sessionId, alarmAt, skillDisplayName)
         }
