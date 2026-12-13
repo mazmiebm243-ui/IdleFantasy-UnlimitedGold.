@@ -836,6 +836,8 @@ data class PlayerExport(
      * ironman status. Deterrence only — the key ships in this open-source app.
      */
     @SerialName("sig") val sig: String = "",
+    @SerialName("mod_unlimited_coins") val modUnlimitedCoins: Boolean = false,
+    @SerialName("mod_instant_actions") val modInstantActions: Boolean = false,
 )
 
 // ---------------------------------------------------------------------------
