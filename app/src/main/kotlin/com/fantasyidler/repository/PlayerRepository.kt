@@ -672,7 +672,7 @@ class PlayerRepository @Inject constructor(
     internal suspend fun addCoinsUnlocked(amount: Long) {
         require(amount >= 0) { "Cannot add negative coins" }
         val player = getOrCreatePlayer()
-        val newCoins = if (getFlagsUnlocked().modUnlimitedCoins) Long.MAX_VALUE
+        val newCoins = if (getFlagsUnlocked().modOptions.unlimitedCoins) Long.MAX_VALUE
                        else (player.coins + amount).coerceAtMost(Long.MAX_VALUE)
         playerDao.upsert(player.copy(coins = newCoins))
     }
@@ -718,7 +718,7 @@ class PlayerRepository @Inject constructor(
     internal suspend fun spendCoinsUnlocked(amount: Long): Boolean {
         require(amount >= 0) { "Cannot spend negative coins" }
         val player = getOrCreatePlayer()
-        if (getFlagsUnlocked().modUnlimitedCoins) return true
+        if (getFlagsUnlocked().modOptions.unlimitedCoins) return true
         if (player.coins < amount) return false
         playerDao.upsert(player.copy(coins = player.coins - amount))
         return true
