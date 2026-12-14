@@ -97,6 +97,12 @@ android {
         // Let Robolectric (Room migration tests) access Android resources.
         unitTests.isIncludeAndroidResources = true
     }
+
+// Use Maven Central canonical endpoint for Robolectric runtime SDK downloads.
+// repo1.maven.org intermittently responds with HTTP 429 in GitHub Actions.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+}
 }
 
 // Export Room schema files so migrations can be verified and reviewed in version control.

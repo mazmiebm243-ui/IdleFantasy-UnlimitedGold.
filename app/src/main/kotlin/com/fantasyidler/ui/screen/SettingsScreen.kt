@@ -131,6 +131,8 @@ fun SettingsScreen(
     val profileLayout              by viewModel.profileLayout.collectAsState()
     val skillColorMode             by viewModel.skillColorMode.collectAsState()
     val compactNumbers             by viewModel.compactNumbers.collectAsState()
+    val modUnlimitedCoins          by viewModel.modUnlimitedCoins.collectAsState()
+    val modInstantActions          by viewModel.modInstantActions.collectAsState()
     val swipeBetweenTabs           by viewModel.swipeBetweenTabs.collectAsState()
     val showQuestDots              by viewModel.showQuestDots.collectAsState()
     val showStoryTab               by viewModel.showStoryTab.collectAsState()
@@ -499,6 +501,33 @@ fun SettingsScreen(
                     checked  = showMonumentTouchIndicator,
                     onCheckedChange = viewModel::setShowMonumentTouchIndicator,
                 )
+            }
+
+            SettingsGroup("MOD MENU") {
+                SettingsSwitchItem(
+                    icon = Icons.Outlined.Numbers,
+                    title = "Unlimited Coins",
+                    subtitle = "Purchases do not spend coins; coin balance is kept at the maximum.",
+                    checked = modUnlimitedCoins,
+                    onCheckedChange = viewModel::setModUnlimitedCoins,
+                )
+                SettingsSwitchItem(
+                    icon = Icons.Outlined.HourglassBottom,
+                    title = "Instant Actions",
+                    subtitle = "Player combat, crafting and other timed sessions are immediately collectable.",
+                    checked = modInstantActions,
+                    onCheckedChange = viewModel::setModInstantActions,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Text(
+                        text = "By Juned",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    )
+                }
             }
 
             SettingsGroup(stringResource(R.string.settings_gameplay_header)) {

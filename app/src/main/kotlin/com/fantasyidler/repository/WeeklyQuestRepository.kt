@@ -236,6 +236,25 @@ class WeeklyQuestRepository @Inject constructor(
         return newFlags to reward
     }
 
+    /** Keep the large PlayerFlags.copy call out of claimWeeklyBonus.
+     *  PlayerFlags has many constructor fields; isolating this call reduces DEX
+     *  register pressure on older Android runtimes (notably Android 10). */
+    private fun updateWeeklyBonusFlags(
+        flags: PlayerFlags,
+        dropped: Boolean,
+        allPiecesOwned: Boolean,
+    ): PlayerFlags {
+        val nextPityMisses = when {
+            dropped -> 0
+            allPiecesOwned -> flags.divinePityMisses
+            else -> flags.divinePityMisses + 1
+        }
+        return flags.copy(
+            weeklyBonusClaimed = true,
+            divinePityMisses = nextPityMisses,
+        )
+    }
+
     fun claimWeeklyBonus(
         flags: PlayerFlags,
         ownedItems: Set<String> = emptySet(),
@@ -246,14 +265,10 @@ class WeeklyQuestRepository @Inject constructor(
         val missingPieces = divineDropPool.filter { it !in ownedItems }
         val dropped = missingPieces.isNotEmpty() && Random.nextDouble() < currentDivineDropChance(flags.divinePityMisses)
 
-        val newFlags = flags.copy(
-            weeklyBonusClaimed = true,
-            // A drop resets the streak; owning every piece freezes it (nothing left to pity toward).
-            divinePityMisses = when {
-                dropped -> 0
-                missingPieces.isEmpty() -> flags.divinePityMisses
-                else -> flags.divinePityMisses + 1
-            },
+        val newFlags = updateWeeklyBonusFlags(
+            flags = flags,
+            dropped = dropped,
+            allPiecesOwned = missingPieces.isEmpty(),
         )
 
         val reward: WeeklyBonusReward = if (dropped) {

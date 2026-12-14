@@ -105,15 +105,17 @@ class SessionRepository @Inject constructor(
         consumedMaterials: String? = null,
     ): SkillSession {
         val now = System.currentTimeMillis()
+        val instantActions = playerRepo.getOrCreatePlayer().modInstantActions
+        val effectiveDurationMs = if (instantActions) 0L else durationMs
         val startedAt = now - backdateMs
         val session = SkillSession(
             sessionId    = UUID.randomUUID().toString(),
             skillName    = skillName,
             startedAt    = startedAt,
-            endsAt       = startedAt + durationMs,
+            endsAt       = startedAt + effectiveDurationMs,
             frames       = if (skillName == "combat" || skillName == "boss") stampGearAtStart(frames, weaponSlot) else frames,
             activityKey  = activityKey,
-            completed    = insertAsCompleted,
+            completed    = insertAsCompleted || instantActions,
             catalystKey  = catalystKey,
             catalystQty  = catalystQty,
             levelAtStart = levelAtStart,
@@ -131,7 +133,7 @@ class SessionRepository @Inject constructor(
             if (playerMutexHeld) storyRepo.onSessionStartedUnlocked(skillName, activityKey)
             else storyRepo.onSessionStarted(skillName, activityKey)
         }
-        if (!insertAsCompleted) {
+        if (!insertAsCompleted && !instantActions) {
             val alarmAt = if (alarmOffsetMs != null) startedAt + alarmOffsetMs else session.endsAt
             scheduleAlarm(session.sessionId, alarmAt, skillDisplayName)
         }
@@ -155,12 +157,14 @@ class SessionRepository @Inject constructor(
         startedAt: Long? = null,
     ): SkillSession {
         val now = System.currentTimeMillis()
+        val instantActions = playerRepo.getOrCreatePlayer().modInstantActions
+        val effectiveDurationMs = if (instantActions) 0L else durationMs
         val start = startedAt ?: now
         val session = SkillSession(
             sessionId            = UUID.randomUUID().toString(),
             skillName            = skillName,
             startedAt            = start,
-            endsAt               = start + durationMs,
+            endsAt               = start + effectiveDurationMs,
             frames               = frames,
             activityKey          = activityKey,
             isWorkerSession      = true,
@@ -169,6 +173,7 @@ class SessionRepository @Inject constructor(
             levelAtStart         = levelAtStart,
             catalystKey          = catalystKey,
             catalystQty          = catalystQty,
+            completed             = instantActions,
             // Anchored as if the clock had been running since the backdated start, so the
             // ironman clock check measures it like any other session.
             startElapsedMs       = SystemClock.elapsedRealtime() - (now - start),
@@ -177,7 +182,7 @@ class SessionRepository @Inject constructor(
         sessionDao.insert(session)
         if (playerMutexHeld) playerRepo.stampHeirloomMirrorTargetsUnlocked(session.sessionId, weaponSlot)
         else playerRepo.stampHeirloomMirrorTargets(session.sessionId, weaponSlot)
-        scheduleAlarm(session.sessionId, session.endsAt, skillDisplayName)
+        if (!instantActions) scheduleAlarm(session.sessionId, session.endsAt, skillDisplayName)
         return session
     }
 

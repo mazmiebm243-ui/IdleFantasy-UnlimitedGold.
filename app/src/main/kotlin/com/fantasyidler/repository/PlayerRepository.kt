@@ -255,6 +255,21 @@ class PlayerRepository @Inject constructor(
     internal suspend fun getFlagsUnlocked(): PlayerFlags =
         json.decodeFromString(getOrCreatePlayer().flags)
 
+    suspend fun setModUnlimitedCoins(enabled: Boolean) = playerMutex.withLock {
+        val player = getOrCreatePlayer()
+        if (player.modUnlimitedCoins != enabled || (enabled && player.coins != Long.MAX_VALUE)) {
+            playerDao.upsert(player.copy(
+                modUnlimitedCoins = enabled,
+                coins = if (enabled) Long.MAX_VALUE else player.coins,
+            ))
+        }
+    }
+
+    suspend fun setModInstantActions(enabled: Boolean) = playerMutex.withLock {
+        val player = getOrCreatePlayer()
+        if (player.modInstantActions != enabled) playerDao.upsert(player.copy(modInstantActions = enabled))
+    }
+
     suspend fun getOwnedPets(): List<OwnedPet> =
         json.decodeFromString(getOrCreatePlayer().pets)
 
@@ -672,7 +687,8 @@ class PlayerRepository @Inject constructor(
     internal suspend fun addCoinsUnlocked(amount: Long) {
         require(amount >= 0) { "Cannot add negative coins" }
         val player = getOrCreatePlayer()
-        val newCoins = (player.coins + amount).coerceAtMost(Long.MAX_VALUE)
+        val newCoins = if (player.modUnlimitedCoins) Long.MAX_VALUE
+                       else (player.coins + amount).coerceAtMost(Long.MAX_VALUE)
         playerDao.upsert(player.copy(coins = newCoins))
     }
 
@@ -717,6 +733,7 @@ class PlayerRepository @Inject constructor(
     internal suspend fun spendCoinsUnlocked(amount: Long): Boolean {
         require(amount >= 0) { "Cannot spend negative coins" }
         val player = getOrCreatePlayer()
+        if (player.modUnlimitedCoins) return true
         if (player.coins < amount) return false
         playerDao.upsert(player.copy(coins = player.coins - amount))
         return true
@@ -2057,6 +2074,8 @@ class PlayerRepository @Inject constructor(
             flags          = player.flags,
             pets           = player.pets,
             coins          = player.coins,
+            modUnlimitedCoins = player.modUnlimitedCoins,
+            modInstantActions = player.modInstantActions,
             questProgress  = questProgressDao.getAllProgress(),
             farmingPatches = farmingPatchDao.getAllPatches(),
             sessions       = sessions,
@@ -2102,6 +2121,8 @@ class PlayerRepository @Inject constructor(
                     flags       = export.flags,
                     pets        = export.pets,
                     coins       = export.coins,
+                    modUnlimitedCoins = export.modUnlimitedCoins,
+                    modInstantActions = export.modInstantActions,
                 )
             )
             questProgressDao.deleteAll()
