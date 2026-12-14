@@ -518,6 +518,16 @@ fun SettingsScreen(
                     checked = modInstantActions,
                     onCheckedChange = viewModel::setModInstantActions,
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Text(
+                        text = "By Juned",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    )
+                }
             }
 
             SettingsGroup(stringResource(R.string.settings_gameplay_header)) {
