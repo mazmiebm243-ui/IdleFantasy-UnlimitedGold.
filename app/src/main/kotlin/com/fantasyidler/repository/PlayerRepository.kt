@@ -257,7 +257,12 @@ class PlayerRepository @Inject constructor(
 
     suspend fun setModUnlimitedCoins(enabled: Boolean) = playerMutex.withLock {
         val player = getOrCreatePlayer()
-        if (player.modUnlimitedCoins != enabled) playerDao.upsert(player.copy(modUnlimitedCoins = enabled))
+        if (player.modUnlimitedCoins != enabled || (enabled && player.coins != Long.MAX_VALUE)) {
+            playerDao.upsert(player.copy(
+                modUnlimitedCoins = enabled,
+                coins = if (enabled) Long.MAX_VALUE else player.coins,
+            ))
+        }
     }
 
     suspend fun setModInstantActions(enabled: Boolean) = playerMutex.withLock {
