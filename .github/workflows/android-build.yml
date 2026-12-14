@@ -26,6 +26,23 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Smoke test launch on Android 10 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell monkey -p com.tristinbaker.idlefantasy 1
+            sleep 20
+            if ! adb shell pidof com.tristinbaker.idlefantasy; then
+              echo "App process exited; crash log follows:"
+              adb logcat -d -t 3000 AndroidRuntime:E ActivityTaskManager:E '*:S'
+              exit 1
+            fi
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
