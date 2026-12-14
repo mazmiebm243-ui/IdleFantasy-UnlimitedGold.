@@ -1114,61 +1114,61 @@ class HomeViewModel @Inject constructor(
         acc: CollectAcc,
     ): Boolean {
         if (!session.isElderSession && !sessionIsIsleByActivity(session)) return false
-            val elderXp    = mutableMapOf<String, Long>()
-            val elderItems = mutableMapOf<String, Int>()
-            val elderFood  = mutableMapOf<String, Int>()
-            val elderArrows = mutableMapOf<String, Int>()
-            val elderRunes = mutableMapOf<String, Int>()
-            var won = false
-            for (frame in frames) {
-                for ((skill, xp) in frame.xpBySkill) elderXp[skill] = (elderXp[skill] ?: 0L) + xp
-                for ((item, qty) in frame.items) elderItems[item] = (elderItems[item] ?: 0) + qty
-                for ((f, q) in frame.foodConsumed)   elderFood[f]   = (elderFood[f] ?: 0) + q
-                for ((a, q) in frame.arrowsConsumed) elderArrows[a] = (elderArrows[a] ?: 0) + q
-                for ((r, q) in frame.runesConsumed)  elderRunes[r]  = (elderRunes[r] ?: 0) + q
-                if (frame.kills > 0 || frame.killsByEnemy.isNotEmpty()) won = true
+        val elderXp    = mutableMapOf<String, Long>()
+        val elderItems = mutableMapOf<String, Int>()
+        val elderFood  = mutableMapOf<String, Int>()
+        val elderArrows = mutableMapOf<String, Int>()
+        val elderRunes = mutableMapOf<String, Int>()
+        var won = false
+        for (frame in frames) {
+            for ((skill, xp) in frame.xpBySkill) elderXp[skill] = (elderXp[skill] ?: 0L) + xp
+            for ((item, qty) in frame.items) elderItems[item] = (elderItems[item] ?: 0) + qty
+            for ((f, q) in frame.foodConsumed)   elderFood[f]   = (elderFood[f] ?: 0) + q
+            for ((a, q) in frame.arrowsConsumed) elderArrows[a] = (elderArrows[a] ?: 0) + q
+            for ((r, q) in frame.runesConsumed)  elderRunes[r]  = (elderRunes[r] ?: 0) + q
+            if (frame.kills > 0 || frame.killsByEnemy.isNotEmpty()) won = true
+        }
+        val elderCoins = elderItems.remove("coins")?.toLong() ?: 0L
+        val elderPets = elderItems.filterKeys { it in ctx.petIds }
+        val elderLoot = elderItems.filterKeys { it !in ctx.petIds }
+        if (!grantXp) elderXp.clear()
+        val elderXpGranted = playerRepo.applyElderMultiSkillResults(elderXp, elderLoot, elderCoins)
+        for ((id, qty) in elderPets) {
+            val pd = gameData.pets[id] ?: continue
+            petDropName(pd, qty)?.let { acc.petFoundName = it }
+        }
+        acc.bossWon = won
+        if (!won) acc.bossLosses[session.activityKey] = (acc.bossLosses[session.activityKey] ?: 0) + 1
+        val bossSkillLvls = playerRepo.getSkillLevels()
+        val bossArrowsRec = elderArrows.mapValues { (_, qty) -> (qty * (reclaimChance(bossSkillLvls[Skills.RANGED] ?: 1) + boostRepo.arrowReclaimBonus(ctx.flags)).coerceAtMost(0.95)).toInt() }.filterValues { it > 0 }
+        val bossRunesRec  = elderRunes.mapValues  { (_, qty) -> (qty * (reclaimChance(bossSkillLvls[Skills.MAGIC] ?: 1) + boostRepo.runeReclaimBonus(ctx.flags)).coerceAtMost(0.95)).toInt() }.filterValues { it > 0 }
+        if (elderFood.isNotEmpty())     playerRepo.consumeItems(elderFood)
+        if (elderArrows.isNotEmpty())   playerRepo.consumeItems(elderArrows)
+        if (elderRunes.isNotEmpty())    playerRepo.consumeItems(elderRunes)
+        if (bossArrowsRec.isNotEmpty()) playerRepo.addItems(bossArrowsRec)
+        if (bossRunesRec.isNotEmpty())  playerRepo.addItems(bossRunesRec)
+        if (won) {
+            acc.dailyKills[session.activityKey] = (acc.dailyKills[session.activityKey] ?: 0) + 1
+            acc.combinedKills[session.activityKey] = (acc.combinedKills[session.activityKey] ?: 0) + 1
+        }
+        for ((skill, xp) in elderXpGranted) {
+            acc.combinedXpBySkill[skill] = (acc.combinedXpBySkill[skill] ?: 0L) + xp
+            acc.combinedIsleXpBySkill[skill] = (acc.combinedIsleXpBySkill[skill] ?: 0L) + xp
+        }
+        for ((item, qty) in elderLoot) acc.combinedItems[item] = (acc.combinedItems[item] ?: 0) + qty
+        for ((f, q) in elderFood)            acc.combinedFood[f]           = (acc.combinedFood[f] ?: 0) + q
+        for ((a, q) in elderArrows)          acc.combinedArrows[a]         = (acc.combinedArrows[a] ?: 0) + q
+        for ((a, q) in bossArrowsRec)        acc.combinedArrowsReclaimed[a] = (acc.combinedArrowsReclaimed[a] ?: 0) + q
+        for ((r, q) in elderRunes)           acc.combinedRunes[r]          = (acc.combinedRunes[r] ?: 0) + q
+        for ((r, q) in bossRunesRec)         acc.combinedRunesReclaimed[r]  = (acc.combinedRunesReclaimed[r] ?: 0) + q
+        acc.combinedCoins += elderCoins
+        if (won && session.activityKey == "last_elder") {
+            val f = playerRepo.getFlags()
+            if ("ancient_signet" !in f.seenItemKeys) {
+                playerRepo.updateFlags(f.copy(seenItemKeys = f.seenItemKeys + "ancient_signet"))
             }
-            val elderCoins = elderItems.remove("coins")?.toLong() ?: 0L
-            val elderPets = elderItems.filterKeys { it in ctx.petIds }
-            val elderLoot = elderItems.filterKeys { it !in ctx.petIds }
-            if (!grantXp) elderXp.clear()
-            val elderXpGranted = playerRepo.applyElderMultiSkillResults(elderXp, elderLoot, elderCoins)
-            for ((id, qty) in elderPets) {
-                val pd = gameData.pets[id] ?: continue
-                petDropName(pd, qty)?.let { acc.petFoundName = it }
-            }
-            acc.bossWon = won
-            if (!won) acc.bossLosses[session.activityKey] = (acc.bossLosses[session.activityKey] ?: 0) + 1
-            val bossSkillLvls = playerRepo.getSkillLevels()
-            val bossArrowsRec = elderArrows.mapValues { (_, qty) -> (qty * (reclaimChance(bossSkillLvls[Skills.RANGED] ?: 1) + boostRepo.arrowReclaimBonus(ctx.flags)).coerceAtMost(0.95)).toInt() }.filterValues { it > 0 }
-            val bossRunesRec  = elderRunes.mapValues  { (_, qty) -> (qty * (reclaimChance(bossSkillLvls[Skills.MAGIC] ?: 1) + boostRepo.runeReclaimBonus(ctx.flags)).coerceAtMost(0.95)).toInt() }.filterValues { it > 0 }
-            if (elderFood.isNotEmpty())     playerRepo.consumeItems(elderFood)
-            if (elderArrows.isNotEmpty())   playerRepo.consumeItems(elderArrows)
-            if (elderRunes.isNotEmpty())    playerRepo.consumeItems(elderRunes)
-            if (bossArrowsRec.isNotEmpty()) playerRepo.addItems(bossArrowsRec)
-            if (bossRunesRec.isNotEmpty())  playerRepo.addItems(bossRunesRec)
-            if (won) {
-                acc.dailyKills[session.activityKey] = (acc.dailyKills[session.activityKey] ?: 0) + 1
-                acc.combinedKills[session.activityKey] = (acc.combinedKills[session.activityKey] ?: 0) + 1
-            }
-            for ((skill, xp) in elderXpGranted) {
-                acc.combinedXpBySkill[skill] = (acc.combinedXpBySkill[skill] ?: 0L) + xp
-                acc.combinedIsleXpBySkill[skill] = (acc.combinedIsleXpBySkill[skill] ?: 0L) + xp
-            }
-            for ((item, qty) in elderLoot) acc.combinedItems[item] = (acc.combinedItems[item] ?: 0) + qty
-            for ((f, q) in elderFood)            acc.combinedFood[f]           = (acc.combinedFood[f] ?: 0) + q
-            for ((a, q) in elderArrows)          acc.combinedArrows[a]         = (acc.combinedArrows[a] ?: 0) + q
-            for ((a, q) in bossArrowsRec)        acc.combinedArrowsReclaimed[a] = (acc.combinedArrowsReclaimed[a] ?: 0) + q
-            for ((r, q) in elderRunes)           acc.combinedRunes[r]          = (acc.combinedRunes[r] ?: 0) + q
-            for ((r, q) in bossRunesRec)         acc.combinedRunesReclaimed[r]  = (acc.combinedRunesReclaimed[r] ?: 0) + q
-            acc.combinedCoins += elderCoins
-            if (won && session.activityKey == "last_elder") {
-                val f = playerRepo.getFlags()
-                if ("ancient_signet" !in f.seenItemKeys) {
-                    playerRepo.updateFlags(f.copy(seenItemKeys = f.seenItemKeys + "ancient_signet"))
-                }
-            }
-            return true
+        }
+        return true
     }
 
     private suspend fun collectBossSession(session: SkillSession, frames: List<SessionFrame>, grantXp: Boolean, ctx: CollectContext, acc: CollectAcc) {
