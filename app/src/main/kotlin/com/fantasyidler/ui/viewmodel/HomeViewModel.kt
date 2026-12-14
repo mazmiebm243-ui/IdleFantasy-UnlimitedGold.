@@ -1105,9 +1105,15 @@ class HomeViewModel @Inject constructor(
         acc.combinedCoins += towerCoinsGained
     }
 
-    private suspend fun collectBossSession(session: SkillSession, frames: List<SessionFrame>, grantXp: Boolean, ctx: CollectContext, acc: CollectAcc) {
-        // Elder Isle boss route: XP into elder pool, coins into shared, no mainland hooks.
-        if (session.isElderSession || sessionIsIsleByActivity(session)) {
+    /** Isolated from collectBossSession to keep Android 10 DEX verifier register pressure low. */
+    private suspend fun collectElderBossSession(
+        session: SkillSession,
+        frames: List<SessionFrame>,
+        grantXp: Boolean,
+        ctx: CollectContext,
+        acc: CollectAcc,
+    ): Boolean {
+        if (!session.isElderSession && !sessionIsIsleByActivity(session)) return false
             val elderXp    = mutableMapOf<String, Long>()
             val elderItems = mutableMapOf<String, Int>()
             val elderFood  = mutableMapOf<String, Int>()
@@ -1162,8 +1168,12 @@ class HomeViewModel @Inject constructor(
                     playerRepo.updateFlags(f.copy(seenItemKeys = f.seenItemKeys + "ancient_signet"))
                 }
             }
-            return
-        }
+            return true
+    }
+
+    private suspend fun collectBossSession(session: SkillSession, frames: List<SessionFrame>, grantXp: Boolean, ctx: CollectContext, acc: CollectAcc) {
+        // Elder Isle boss route: XP into elder pool, coins into shared, no mainland hooks.
+        if (collectElderBossSession(session, frames, grantXp, ctx, acc)) return
         val frame = frames.lastOrNull() ?: return
         val won = frame.kills > 0 || frame.killsByEnemy.isNotEmpty()
         acc.bossWon = won
